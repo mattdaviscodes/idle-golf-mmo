@@ -1,70 +1,83 @@
 import { GameObjects, Scene } from "phaser";
 
 import { EventBus } from "../EventBus";
+import { Golfer } from "../objects/Golfer";
 
 export class MainMenu extends Scene {
-    background: GameObjects.Image;
-    logo: GameObjects.Image;
-    title: GameObjects.Text;
-    logoTween: Phaser.Tweens.Tween | null;
+  background: GameObjects.Image;
+  logo: GameObjects.Image;
+  title: GameObjects.Text;
+  ballTween: Phaser.Tweens.Tween | null;
 
-    constructor() {
-        super("MainMenu");
+  golfer: Golfer;
+  hole: GameObjects.Arc;
+
+  ballLocations = [
+    { x: 210, y: 540 },
+    { x: 1000, y: 500 },
+    { x: 1600, y: 580 },
+  ];
+  currentBallLocationIndex = 0;
+  currentBallLocation = this.ballLocations[this.currentBallLocationIndex];
+
+  constructor() {
+    super("MainMenu");
+  }
+
+  create() {
+    this.background = this.add.image(
+      this.cameras.main.centerX,
+      this.cameras.main.centerY,
+      "background"
+    );
+
+    this.hole = this.add.circle(1600, 580, 3, 0x000000);
+    this.golfer = new Golfer(this);
+
+    EventBus.emit("current-scene-ready", this);
+  }
+
+  update() {
+    this.golfer.update();
+  }
+
+  changeScene() {
+    if (this.ballTween) {
+      this.ballTween.stop();
+      this.ballTween = null;
     }
 
-    create() {
-        this.background = this.add.image(512, 384, "background");
+    this.scene.start("Game");
+  }
 
-        this.logo = this.add.image(512, 300, "logo").setDepth(100);
+  incrementBallLocation() {
+    this.currentBallLocationIndex =
+      (this.currentBallLocationIndex + 1) % this.ballLocations.length;
+    this.currentBallLocation =
+      this.ballLocations[this.currentBallLocationIndex];
+  }
 
-        this.title = this.add
-            .text(512, 460, "Main Menu", {
-                fontFamily: "Arial Black",
-                fontSize: 38,
-                color: "#ffffff",
-                stroke: "#000000",
-                strokeThickness: 8,
-                align: "center",
-            })
-            .setOrigin(0.5)
-            .setDepth(100);
-
-        EventBus.emit("current-scene-ready", this);
-    }
-
-    changeScene() {
-        if (this.logoTween) {
-            this.logoTween.stop();
-            this.logoTween = null;
-        }
-
-        this.scene.start("Game");
-    }
-
-    moveLogo(vueCallback: ({ x, y }: { x: number; y: number }) => void) {
-        if (this.logoTween) {
-            if (this.logoTween.isPlaying()) {
-                this.logoTween.pause();
-            } else {
-                this.logoTween.play();
-            }
-        } else {
-            this.logoTween = this.tweens.add({
-                targets: this.logo,
-                x: { value: 750, duration: 3000, ease: "Back.easeInOut" },
-                y: { value: 80, duration: 1500, ease: "Sine.easeOut" },
-                yoyo: true,
-                repeat: -1,
-                onUpdate: () => {
-                    if (vueCallback) {
-                        vueCallback({
-                            x: Math.floor(this.logo.x),
-                            y: Math.floor(this.logo.y),
-                        });
-                    }
-                },
-            });
-        }
-    }
+  hitBall(callback: ({ x, y }: { x: number; y: number }) => void) {
+    // this.incrementBallLocation();
+    // this.ballTween = this.tweens.add({
+    //   targets: this.ball,
+    //   x: {
+    //     value: this.currentBallLocation.x,
+    //     duration: 5000,
+    //     ease: Phaser.Math.Easing.Sine.Out,
+    //   },
+    //   y: {
+    //     value: this.currentBallLocation.y,
+    //     duration: 5000,
+    //     ease: Phaser.Math.Easing.Back.Out,
+    //   },
+    //   onUpdate: () => {
+    //     callback({
+    //       x: Math.floor(this.ball.x),
+    //       y: Math.floor(this.ball.y),
+    //     });
+    //   },
+    // });
+  }
 }
 
