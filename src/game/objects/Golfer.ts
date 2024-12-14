@@ -20,6 +20,8 @@ export class Golfer {
   private readonly ball: GolfBall;
   private readonly location: Coordinate;
 
+  private state: "ball-moving" | "ball-stopped" | "hitting" | "walking";
+
   constructor(scene: Scene) {
     this.scene = scene;
 
@@ -33,7 +35,7 @@ export class Golfer {
     this.ball = new GolfBall(this.scene);
     this.location = START_LOCATION;
 
-    this.hitBall();
+    this.state = "hitting";
   }
 
   hitBall() {
@@ -44,9 +46,13 @@ export class Golfer {
 
     // find line between ball and hole
     const lineBetween = new Phaser.Geom.Line(ballX, ballY, 1600, 580);
+    const lineLength = Phaser.Geom.Line.Length(lineBetween);
 
     // get point DRIVE_DISTANCE pixels along line
-    const aimPoint = lineBetween.getPoints(0, DRIVE_DISTANCE)[1];
+    const aimPoint =
+      lineLength > DRIVE_DISTANCE
+        ? lineBetween.getPoints(0, DRIVE_DISTANCE)[1]
+        : lineBetween.getPointB();
 
     // aim circle - ball destination can be anywhere in this circle
     const aimCircle = new Phaser.Geom.Circle(
@@ -63,10 +69,50 @@ export class Golfer {
       .strokeCircleShape(aimCircle)
       .fillPointShape(destination);
 
-    this.ball.registerHit(destination);
+    this.ball.registerHit(destination, () => {
+      this.setState("ball-stopped");
+    });
+  }
+
+  walkToBall() {
+    const ballX = this.ball.getSprite().x;
+    const ballY = this.ball.getSprite().y;
+
+    this.scene.tweens.add({
+      targets: this.sprite,
+      x: ballX,
+      y: ballY - 5,
+      duration: 5000,
+      ease: "Linear",
+      onComplete: () => {
+        this.setState("hitting");
+      },
+    });
+  }
+
+  setState(state: "ball-moving" | "ball-stopped" | "hitting" | "walking") {
+    console.log(`STATE CHANGE: ${this.state} -> ${state}`);
+    this.state = state;
   }
 
   update() {
+    switch (this.state) {
+      case "hitting":
+        this.hitBall();
+        this.setState("ball-moving");
+        break;
+      case "ball-moving":
+        // do nothing
+        break;
+      case "ball-stopped":
+        this.walkToBall();
+        this.setState("walking");
+        break;
+      case "walking":
+        // do nothing
+        break;
+    }
+
     this.ball.update();
   }
 }
