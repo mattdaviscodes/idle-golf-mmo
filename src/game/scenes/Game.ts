@@ -9,6 +9,8 @@ export class Game extends Scene {
   golfer: Golfer;
   hole: Phaser.GameObjects.Arc;
 
+  holeComplete: boolean;
+
   ballLocations = [
     { x: 210, y: 540 },
     { x: 1000, y: 500 },
@@ -21,6 +23,11 @@ export class Game extends Scene {
     super("Game");
   }
 
+  handleHoleComplete() {
+    console.log("HOLE COMPLETE");
+    this.holeComplete = true;
+  }
+
   create() {
     this.camera = this.cameras.main;
 
@@ -30,14 +37,18 @@ export class Game extends Scene {
       "background"
     );
 
+    this.holeComplete = false;
+
     this.hole = this.add.circle(1600, 580, 3, 0x000000);
-    this.golfer = new Golfer(this);
+    this.golfer = new Golfer(this, () => this.handleHoleComplete());
 
     EventBus.emit("current-scene-ready", this);
   }
 
   update() {
-    this.golfer.update();
+    if (!this.holeComplete) {
+      this.golfer.update();
+    }
   }
 }
 

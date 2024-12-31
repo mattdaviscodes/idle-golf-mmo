@@ -12,6 +12,9 @@ const config: Phaser.Types.Core.GameConfig = {
   parent: "game-container",
   backgroundColor: "#028af8",
   scene: [Boot, Preloader, MainGame],
+  physics: {
+    default: "arcade",
+  },
 };
 
 const StartGame = (parent: string) => {

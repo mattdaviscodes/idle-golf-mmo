@@ -22,7 +22,7 @@ export class Golfer {
 
   private state: "ball-moving" | "ball-stopped" | "hitting" | "walking";
 
-  constructor(scene: Scene) {
+  constructor(scene: Scene, onHoleComplete: () => void) {
     this.scene = scene;
 
     this.sprite = this.scene.add.circle(
@@ -32,8 +32,16 @@ export class Golfer {
       SPRITE_COLOR
     );
     this.hole = this.scene.add.circle(1600, 580, 2, 0x000000);
+    this.scene.physics.add.existing(this.hole);
     this.ball = new GolfBall(this.scene);
     this.location = START_LOCATION;
+
+    this.scene.physics.add.existing(this.ball.getSprite());
+    this.scene.physics.add.collider(
+      this.ball.getSprite(),
+      this.hole,
+      onHoleComplete
+    );
 
     this.state = "hitting";
   }
@@ -45,7 +53,12 @@ export class Golfer {
     const ballY = this.ball.getSprite().y;
 
     // find line between ball and hole
-    const lineBetween = new Phaser.Geom.Line(ballX, ballY, 1600, 580);
+    const lineBetween = new Phaser.Geom.Line(
+      ballX,
+      ballY,
+      this.hole.x,
+      this.hole.y
+    );
     const lineLength = Phaser.Geom.Line.Length(lineBetween);
 
     // get point DRIVE_DISTANCE pixels along line
